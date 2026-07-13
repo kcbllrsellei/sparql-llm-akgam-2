@@ -1,0 +1,16 @@
+# Which functions of each system are most critical, based on how many other functions depend on them?
+
+PREFIX : <https://w3id.org/ZorroOntology#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?function ?functionLabel ?system (COUNT(DISTINCT ?dependentFunction) AS ?dependentFunctionCount)
+WHERE {
+    ?system rdf:type :System ;
+            :hasFunction ?function .
+    ?function rdf:type :Function ;
+             rdfs:label ?functionLabel .
+    ?dependentFunction :dependsOn ?function .
+}
+GROUP BY ?function ?functionLabel ?system
+ORDER BY DESC(?dependentFunctionCount)

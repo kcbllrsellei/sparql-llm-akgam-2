@@ -1,0 +1,38 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+.DS_Store
+.pytest_cache/
+.coverage
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local secrets and generated experiment artifacts
+.env
+.ruff_cache/
+data/
+results/
+!/results/
+/results/*
+!/results/matrices/
+/results/matrices/*
+!/results/matrices/20260708T105208Z-matrix/
+!/results/matrices/20260708T105208Z-matrix/**
+!/results/matrices/20260708T172021Z-matrix/
+!/results/matrices/20260708T172021Z-matrix/**
+
+.claude/
+.codex/
+outputs/
+figures/
+reports/
+output/
+tmp/
+
+/reports/*
+

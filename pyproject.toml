@@ -1,0 +1,39 @@
+[project]
+name = "sparql-llm-akgam"
+version = "0.1.0"
+description = "AKGAM Text2SPARQL experiments built as a small consumer of sparql-llm."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic>=2.10",
+    "python-dotenv>=1.2.2",
+    "requests>=2.34.2",
+    "sparql-llm[agent]==0.1.4",
+    "sparqlwrapper>=2.0.0",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+akgam-eval = "akgam_text2sparql.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.4",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/akgam_text2sparql"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

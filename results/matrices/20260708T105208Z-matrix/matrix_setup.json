@@ -1,0 +1,68 @@
+{
+  "completed_at": "2026-07-08T14:33:05.626947+00:00",
+  "config_overrides": {
+    "endpoint_url": "http://localhost:7200/repositories/zorro-latest",
+    "llm_timeout": null,
+    "max_tokens": 4096,
+    "max_tool_calls": 20,
+    "model": "openrouter/deepseek/deepseek-v4-flash",
+    "namespace": "https://w3id.org/ZorroOntology#",
+    "reasoning_effort": null,
+    "retrieved_entity_matches": null,
+    "retrieved_schema_docs": null,
+    "temperature": 1.0,
+    "use_entity_grounding": null,
+    "use_ontology_primer": null,
+    "use_schema_retrieval": null
+  },
+  "created_at": "2026-07-08T10:52:08.501268+00:00",
+  "duration_seconds": 13119.924741041003,
+  "git_commit": "63fd13dde782737bd9533f7f3f3c7698fc7ff008",
+  "gold_warmup": {
+    "question_count": 26,
+    "triple_count": 80707,
+    "updated_gold_answers": 12
+  },
+  "grounding": [
+    "full"
+  ],
+  "grounding_conditions": {
+    "full": {
+      "use_entity_grounding": true,
+      "use_ontology_primer": true,
+      "use_schema_retrieval": true
+    }
+  },
+  "matrix_dir": "results/matrices/20260708T105208Z-matrix",
+  "matrix_id": "20260708T105208Z",
+  "models": [
+    "openrouter/deepseek/deepseek-v4-flash",
+    "openrouter/xiaomi/mimo-v2.5",
+    "openrouter/z-ai/glm-5.2"
+  ],
+  "openrouter_api_key_present": true,
+  "package_versions": {
+    "fastembed": "0.8.0",
+    "langchain": "1.3.11",
+    "langchain-core": "1.4.8",
+    "langchain-openai": "1.3.3",
+    "qdrant-client": "1.18.0",
+    "sparql-llm": "0.1.4"
+  },
+  "paths": {
+    "docs": "data/akgam/latest/metadata/docs.jsonl",
+    "entities": "data/akgam/latest/metadata/entities.jsonl",
+    "gold_cache": "data/akgam/latest/gold_cache.json"
+  },
+  "platform": "darwin",
+  "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+  "query_root": "/Users/kevcs/Development/zorro/queries",
+  "repeat": 5,
+  "status": "completed",
+  "strategies": [
+    "direct_generation",
+    "agentic_exploration"
+  ],
+  "updated_at": "2026-07-08T14:33:05.626947+00:00",
+  "workers": 3
+}

@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AKGAM · Log Explorer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css">
+<style>
+/* Viewer-specific tokens layered over Pico's defaults. */
+:root{
+  --background:0 0% 100%; --foreground:0 0% 3.9%;
+  --card:0 0% 100%; --card-foreground:0 0% 3.9%;
+  --popover:0 0% 100%; --popover-foreground:0 0% 3.9%;
+  --primary:0 0% 9%; --primary-foreground:0 0% 98%;
+  --secondary:0 0% 96.1%; --secondary-foreground:0 0% 9%;
+  --muted:0 0% 96.1%; --muted-foreground:0 0% 45.1%;
+  --accent:0 0% 94%; --accent-foreground:0 0% 9%;
+  --destructive:0 72% 51%; --destructive-foreground:0 0% 98%;
+  --success:142 64% 32%; --warning:32 95% 40%;
+  --border:0 0% 89.8%; --input:0 0% 89.8%; --ring:0 0% 63%;
+  --radius:0.5rem;
+  --font-sans:system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sidebar-w:340px;
+}
+:root[data-theme="dark"]{
+  --background:0 0% 3.9%; --foreground:0 0% 98%;
+  --card:0 0% 5.5%; --card-foreground:0 0% 98%;
+  --popover:0 0% 5.5%; --popover-foreground:0 0% 98%;
+  --primary:0 0% 98%; --primary-foreground:0 0% 9%;
+  --secondary:0 0% 14.9%; --secondary-foreground:0 0% 98%;
+  --muted:0 0% 14.9%; --muted-foreground:0 0% 63.9%;
+  --accent:0 0% 19%; --accent-foreground:0 0% 98%;
+  --destructive:0 72% 51%; --destructive-foreground:0 0% 98%;
+  --success:142 60% 45%; --warning:38 95% 55%;
+  --border:0 0% 16%; --input:0 0% 18%; --ring:0 0% 45%;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font-sans);
+  background:hsl(var(--background)); color:hsl(var(--foreground));
+  font-size:13px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit}
+::selection{background:hsl(var(--primary)/0.18)}
+/* scrollbars */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:hsl(var(--border));border-radius:6px;border:2px solid hsl(var(--background))}
+*::-webkit-scrollbar-thumb:hover{background:hsl(var(--ring))}
+
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* ---- topbar ---- */
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:0 16px;height:52px;flex:0 0 auto;
+  border-bottom:1px solid hsl(var(--border));background:hsl(var(--background));z-index:5;
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}
+.brand .sub{color:hsl(var(--muted-foreground));font-weight:400}
+.topbar-center{flex:1 1 auto;display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+
+/* ---- primitives ---- */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:calc(var(--radius) - 2px);
+  font-size:12.5px;font-weight:500;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.btn:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:2px}
+.btn-primary{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+.btn-primary:hover{background:hsl(var(--primary)/0.9)}
+.btn-outline{background:hsl(var(--background));border-color:hsl(var(--border));color:hsl(var(--foreground))}
+.btn-outline:hover{background:hsl(var(--accent))}
+.btn-ghost{background:transparent;color:hsl(var(--foreground))}
+.btn-ghost:hover{background:hsl(var(--accent))}
+.icon-btn{width:32px;padding:0;justify-content:center;font-size:15px}
+.seg{display:inline-flex;padding:3px;background:hsl(var(--muted));border-radius:calc(var(--radius) - 2px);gap:2px}
+.seg button{height:26px;padding:0 12px;border:none;background:transparent;border-radius:calc(var(--radius) - 4px);
+  font-size:12px;font-weight:500;color:hsl(var(--muted-foreground));cursor:pointer}
+.seg button.active{background:hsl(var(--background));color:hsl(var(--foreground));box-shadow:0 1px 2px rgba(0,0,0,.08)}
+select.sel,input.inp,textarea.inp{height:32px;border:1px solid hsl(var(--input));background:hsl(var(--background));color:hsl(var(--foreground));
+  border-radius:calc(var(--radius) - 2px);padding:0 10px;font-family:inherit;font-size:12.5px;max-width:100%}
+select.sel:focus,input.inp:focus,textarea.inp:focus{outline:none;border-color:hsl(var(--ring));box-shadow:0 0 0 2px hsl(var(--ring)/0.25)}
+textarea.inp{width:100%;height:74px;padding:8px 10px;resize:vertical;line-height:1.4}
+.run-pick{display:flex;align-items:center;gap:6px;min-width:0}
+.run-pick .lbl{font-size:11px;font-weight:600;color:hsl(var(--muted-foreground));text-transform:uppercase;letter-spacing:.04em}
+.run-pick.a .lbl{color:hsl(var(--foreground))}
+.badge{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:600;
+  border:1px solid hsl(var(--border));background:hsl(var(--secondary));color:hsl(var(--secondary-foreground));white-space:nowrap}
+.badge.mono{font-family:var(--font-mono);font-weight:500}
+.badge.s-exact{background:hsl(var(--success)/0.13);color:hsl(var(--success));border-color:hsl(var(--success)/0.3)}
+.badge.s-partial{background:hsl(var(--warning)/0.14);color:hsl(var(--warning));border-color:hsl(var(--warning)/0.3)}
+.badge.s-failed,.badge.s-error{background:hsl(var(--destructive)/0.12);color:hsl(var(--destructive));border-color:hsl(var(--destructive)/0.3)}
+.badge.s-none{background:hsl(var(--muted));color:hsl(var(--muted-foreground))}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:hsl(var(--muted-foreground))}
+.dot.s-exact{background:hsl(var(--success))}
+.dot.s-partial{background:hsl(var(--warning))}
+.dot.s-failed{background:hsl(var(--destructive))}
+.dot.s-error{background:hsl(var(--destructive));box-shadow:0 0 0 3px hsl(var(--destructive)/0.2)}
+.dot.s-none{background:hsl(var(--border))}
+
+/* ---- body layout ---- */
+.body{flex:1 1 auto;display:flex;min-height:0}
+.sidebar{flex:0 0 var(--sidebar-w);display:flex;flex-direction:column;border-right:1px solid hsl(var(--border));min-width:0;background:hsl(var(--background))}
+.resizer{flex:0 0 5px;cursor:col-resize;background:transparent;position:relative;z-index:2}
+.resizer:hover,.resizer.drag{background:hsl(var(--ring)/0.4)}
+.main{flex:1 1 auto;overflow:auto;min-width:0;position:relative}
+
+/* ---- sidebar ---- */
+.sidebar-head{padding:10px 12px;border-bottom:1px solid hsl(var(--border));display:flex;flex-direction:column;gap:8px}
+.sidebar-head .row{display:flex;gap:6px;align-items:center}
+.sidebar-head input.inp{flex:1 1 auto;height:30px}
+.filterbar{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:24px;padding:0 9px;border-radius:999px;border:1px solid hsl(var(--border));background:hsl(var(--background));
+  color:hsl(var(--muted-foreground));font-size:11px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip.active{background:hsl(var(--primary));color:hsl(var(--primary-foreground));border-color:hsl(var(--primary))}
+.chip .ct{font-family:var(--font-mono);opacity:.7;font-size:10px}
+.sidebar-list{flex:1 1 auto;overflow:auto;padding:6px}
+.qrow{display:block;width:100%;text-align:left;border:1px solid transparent;background:transparent;cursor:pointer;
+  border-radius:calc(var(--radius) - 2px);padding:8px 9px;margin-bottom:2px}
+.qrow:hover{background:hsl(var(--accent))}
+.qrow.active{background:hsl(var(--accent));border-color:hsl(var(--border))}
+.qrow .top{display:flex;align-items:center;gap:7px}
+.qrow .qid{font-family:var(--font-mono);font-size:11px;color:hsl(var(--muted-foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .qtext{font-size:12px;margin:3px 0 5px;color:hsl(var(--foreground));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qrow .metrics{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:10.5px;color:hsl(var(--muted-foreground))}
+.f1bar{flex:1 1 auto;height:5px;border-radius:3px;background:hsl(var(--muted));overflow:hidden;min-width:30px}
+.f1bar > i{display:block;height:100%;border-radius:3px;background:hsl(var(--muted-foreground))}
+.f1bar.s-exact > i{background:hsl(var(--success))}
+.f1bar.s-partial > i{background:hsl(var(--warning))}
+.f1bar.s-failed > i,.f1bar.s-error > i{background:hsl(var(--destructive))}
+.cmp-mini{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;margin-top:5px;font-family:var(--font-mono);font-size:10.5px}
+.cmp-mini .lab{color:hsl(var(--muted-foreground));font-weight:600}
+.delta{font-weight:600;font-family:var(--font-mono);font-size:10.5px}
+.delta.up{color:hsl(var(--success))}
+.delta.down{color:hsl(var(--destructive))}
+.delta.flat{color:hsl(var(--muted-foreground))}
+
+/* ---- main content ---- */
+.pad{padding:20px 22px;max-width:1180px}
+.pad.wide{max-width:none}
+.page-title{font-size:13px;font-weight:600;letter-spacing:-0.01em}
+.muted{color:hsl(var(--muted-foreground))}
+.mono{font-family:var(--font-mono)}
+h2.sec{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:hsl(var(--muted-foreground));margin:22px 0 10px}
+.card{border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card.pad{padding:16px}
+.q-head{display:flex;flex-direction:column;gap:10px;margin-bottom:8px}
+.q-head .qbig{font-size:18px;font-weight:500;letter-spacing:-0.015em;line-height:1.3}
+.q-head .meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid hsl(var(--border));margin:14px 0 16px;overflow-x:auto}
+.tabs button{height:34px;padding:0 13px;border:none;background:transparent;color:hsl(var(--muted-foreground));
+  font-size:12.5px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button:hover{color:hsl(var(--foreground))}
+.tabs button.active{color:hsl(var(--foreground));border-bottom-color:hsl(var(--primary))}
+.tabs button .ct{font-family:var(--font-mono);font-size:10px;opacity:.6;margin-left:4px}
+
+/* stat grid */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:1px;background:hsl(var(--border));
+  border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden}
+.stat{background:hsl(var(--card));padding:11px 12px}
+.stat .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:hsl(var(--muted-foreground));font-weight:600}
+.stat .v{font-family:var(--font-mono);font-size:18px;font-weight:500;margin-top:3px;letter-spacing:-0.01em}
+.stat .v.sm{font-size:14px}
+.stat.tp .v{color:hsl(var(--success))} .stat.fp .v{color:hsl(var(--warning))} .stat.fn .v{color:hsl(var(--destructive))}
+
+/* code blocks */
+.codewrap{border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden;background:hsl(var(--card))}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;
+  border-bottom:1px solid hsl(var(--border));background:hsl(var(--muted));font-size:11px;font-weight:600;color:hsl(var(--muted-foreground))}
+.code-head .t{display:flex;align-items:center;gap:7px;text-transform:uppercase;letter-spacing:.04em}
+pre.code{margin:0;padding:12px 14px;overflow:auto;font-family:var(--font-mono);font-size:12px;line-height:1.6;white-space:pre;tab-size:2}
+.tok-kw{color:hsl(var(--primary));font-weight:600} :root[data-theme=light] .tok-kw{color:#7c3aed}
+:root[data-theme=dark] .tok-kw{color:#c4b5fd}
+.tok-string{color:hsl(var(--success))}
+.tok-iri{color:#2563eb} :root[data-theme=dark] .tok-iri{color:#7dd3fc}
+.tok-var{color:hsl(var(--warning))}
+.tok-prefixed{color:#0891b2} :root[data-theme=dark] .tok-prefixed{color:#67e8f9}
+.tok-num{color:#db2777} :root[data-theme=dark] .tok-num{color:#f9a8d4}
+.tok-comment{color:hsl(var(--muted-foreground));font-style:italic}
+
+/* diff */
+.diff{display:grid;grid-template-columns:1fr 1fr;border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden;font-family:var(--font-mono);font-size:12px}
+.diff .col{overflow:auto;border-right:1px solid hsl(var(--border))}
+.diff .col:last-child{border-right:none}
+.diff .ln{display:flex;padding:1px 10px;white-space:pre;min-height:20px;line-height:1.55}
+.diff .gut{flex:0 0 18px;color:hsl(var(--muted-foreground));user-select:none;text-align:center;opacity:.7}
+.diff .ln.del{background:hsl(var(--destructive)/0.10)} .diff .ln.del .gut{color:hsl(var(--destructive))}
+.diff .ln.add{background:hsl(var(--success)/0.11)} .diff .ln.add .gut{color:hsl(var(--success))}
+.diff .ln.empty{background:hsl(var(--muted)/0.5)}
+
+/* row diff */
+.rowdiff{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rowcol h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--muted-foreground));margin:0 0 7px;display:flex;justify-content:space-between}
+.rowlist{border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden}
+.rowitem{display:flex;align-items:center;gap:8px;padding:5px 10px;font-family:var(--font-mono);font-size:11.5px;border-bottom:1px solid hsl(var(--border));white-space:pre-wrap;word-break:break-word}
+.rowitem:last-child{border-bottom:none}
+.rowitem .tag{flex:0 0 auto;width:14px;text-align:center;font-weight:700}
+.rowitem.tp{background:hsl(var(--success)/0.08)} .rowitem.tp .tag{color:hsl(var(--success))}
+.rowitem.fn{background:hsl(var(--destructive)/0.08)} .rowitem.fn .tag{color:hsl(var(--destructive))}
+.rowitem.fp{background:hsl(var(--warning)/0.10)} .rowitem.fp .tag{color:hsl(var(--warning))}
+.rowitem.empty{color:hsl(var(--muted-foreground));font-style:italic;justify-content:center}
+.rowmark{flex:0 0 auto;font-size:10px;color:hsl(var(--muted-foreground));margin-left:auto}
+
+/* tables */
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl th,table.tbl td{text-align:left;padding:6px 10px;border-bottom:1px solid hsl(var(--border));vertical-align:top}
+table.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:hsl(var(--muted-foreground));font-weight:600;
+  position:sticky;top:0;background:hsl(var(--card));cursor:pointer;user-select:none}
+table.tbl td.m{font-family:var(--font-mono)}
+table.tbl tr.click:hover{background:hsl(var(--accent));cursor:pointer}
+.tblwrap{border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:auto;max-height:60vh}
+
+/* details / accordion */
+details.acc{border:1px solid hsl(var(--border));border-radius:var(--radius);margin-bottom:8px;background:hsl(var(--card))}
+details.acc>summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:8px;list-style:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before{content:'▸';color:hsl(var(--muted-foreground));font-size:10px;transition:transform .12s}
+details.acc[open]>summary::before{transform:rotate(90deg)}
+details.acc>summary .ct{font-family:var(--font-mono);font-size:10.5px;color:hsl(var(--muted-foreground));margin-left:auto}
+details.acc>.acc-body{padding:0 12px 12px;border-top:1px solid hsl(var(--border));padding-top:11px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:11.5px}
+.kv .k{color:hsl(var(--muted-foreground));font-family:var(--font-mono)}
+.kv .v{font-family:var(--font-mono);word-break:break-all}
+
+/* timeline */
+.step{border:1px solid hsl(var(--border));border-radius:var(--radius);margin-bottom:10px;overflow:hidden;background:hsl(var(--card))}
+.step-head{display:flex;align-items:center;gap:9px;padding:8px 12px;background:hsl(var(--muted));font-size:12px;font-weight:600}
+.step-head .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:hsl(var(--primary));
+  color:hsl(var(--primary-foreground));font-family:var(--font-mono);font-size:11px}
+.step-body{padding:11px 12px;display:flex;flex-direction:column;gap:10px}
+.note{border-left:3px solid hsl(var(--destructive));background:hsl(var(--destructive)/0.07);padding:8px 11px;border-radius:6px;font-size:12px}
+.note.warn{border-color:hsl(var(--warning));background:hsl(var(--warning)/0.1)}
+.note.ok{border-color:hsl(var(--success));background:hsl(var(--success)/0.08)}
+.note.info{border-color:hsl(var(--ring));background:hsl(var(--muted)/0.6)}
+.review{display:flex;flex-direction:column;gap:10px}
+.review-head,.review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-head .hint{margin-left:auto}
+.review-error{color:hsl(var(--destructive));font-size:11px}
+
+/* matrix + chat trace */
+.heatwrap{border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:auto;max-height:62vh}
+table.heat{border-collapse:collapse;width:max-content;min-width:100%;font-size:11px}
+table.heat th,table.heat td{border-bottom:1px solid hsl(var(--border));border-right:1px solid hsl(var(--border));padding:5px 7px;text-align:center;vertical-align:middle}
+table.heat th{position:sticky;top:0;background:hsl(var(--card));font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:hsl(var(--muted-foreground));z-index:1}
+table.heat th:first-child,table.heat td:first-child{position:sticky;left:0;text-align:left;background:hsl(var(--card));z-index:2;max-width:280px}
+table.heat .hcell{font-family:var(--font-mono);font-weight:600;border-radius:4px;display:inline-flex;min-width:42px;height:22px;align-items:center;justify-content:center}
+.hcell.exact{background:hsl(var(--success)/0.15);color:hsl(var(--success))}
+.hcell.partial{background:hsl(var(--warning)/0.16);color:hsl(var(--warning))}
+.hcell.failed,.hcell.error{background:hsl(var(--destructive)/0.13);color:hsl(var(--destructive))}
+.hcell.none{background:hsl(var(--muted));color:hsl(var(--muted-foreground))}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden;background:hsl(var(--card))}
+.msg .mh{display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--muted));font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:hsl(var(--muted-foreground))}
+.msg .mb{padding:10px 12px}
+.msg.user .mh{border-left:3px solid hsl(var(--primary))}
+.msg.ai .mh{border-left:3px solid #6366f1}
+.msg.tool .mh{border-left:3px solid hsl(var(--warning))}
+.msg.final .mh{border-left:3px solid hsl(var(--success))}
+.msg.error .mh{border-left:3px solid hsl(var(--destructive))}
+.msg pre{margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* compare 3-col */
+.tri{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tri .tcol{min-width:0}
+.tri .tcol h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;display:flex;align-items:center;gap:7px}
+.tri .tcol.gold h3{color:hsl(var(--muted-foreground))}
+.metric-strip{display:flex;gap:18px;flex-wrap:wrap;padding:12px 14px;border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));margin-bottom:6px}
+.metric-strip .grp{display:flex;flex-direction:column;gap:2px}
+.metric-strip .grp .lab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:hsl(var(--muted-foreground));font-weight:600}
+.metric-strip .grp .nums{display:flex;align-items:baseline;gap:8px;font-family:var(--font-mono)}
+.metric-strip .grp .nums .a{font-size:16px} .metric-strip .grp .nums .b{font-size:16px}
+.vs{color:hsl(var(--muted-foreground));font-size:11px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px}
+.empty .drop{border:1.5px dashed hsl(var(--border));border-radius:var(--radius);padding:36px 48px;max-width:520px;transition:border-color .15s,background .15s}
+.empty .drop.over{border-color:hsl(var(--primary));background:hsl(var(--accent))}
+.empty h1{font-size:18px;font-weight:600;margin:14px 0 6px}
+.empty p{color:hsl(var(--muted-foreground));margin:0 0 18px;font-size:13px}
+.empty .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.empty .big-glyph{font-family:var(--font-mono);font-size:34px;color:hsl(var(--muted-foreground))}
+.spinner{width:20px;height:20px;border:2px solid hsl(var(--border));border-top-color:hsl(var(--primary));border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hint{font-size:11px;color:hsl(var(--muted-foreground))}
+.flex{display:flex} .gap8{gap:8px} .gap14{gap:14px} .ac{align-items:center} .wrap{flex-wrap:wrap}
+.scrollx{overflow-x:auto}
+.mobile-only{display:none}
+@media(max-width:900px){.rowdiff{grid-template-columns:1fr}.tri{grid-template-columns:1fr}.diff{grid-template-columns:1fr}.review-head .hint{margin-left:0;width:100%}}
+@media(max-width:700px){
+  .topbar{height:auto;min-height:50px;align-items:flex-start;flex-wrap:wrap;padding:8px 10px}
+  .topbar-center{order:3;flex-basis:100%}
+  .topbar-center .run-pick,.topbar-center .run-pick .sel{min-width:0;max-width:100%}
+  .body{flex-direction:column}
+  .sidebar{flex:0 0 auto;width:100%;max-height:220px;border-right:0;border-bottom:1px solid hsl(var(--border))}
+  .resizer{display:none}.main{width:100%}
+  .mobile-list .sidebar{flex-basis:100%;border-right:0}.mobile-list .main,.mobile-list .resizer{display:none}
+  .question-open .sidebar,.question-open .resizer{display:none}.question-open .main{display:block;width:100%}
+  .mobile-only{display:inline-flex}.pad{padding:14px}.q-head .qbig{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span>AKGAM <span class="sub">Log Explorer</span></span></div>
+    <div class="topbar-center" id="run-controls"></div>
+    <div class="topbar-right">
+      <button class="btn btn-outline" data-action="load">Load runs</button>
+      <button class="btn btn-ghost" data-action="theme" title="Toggle theme">Theme</button>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head" id="sidebar-head"></div>
+      <div class="sidebar-list" id="sidebar-list"></div>
+    </aside>
+    <div class="resizer" id="resizer"></div>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+<input type="file" id="file-input" multiple hidden>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-turtle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-sparql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/diff@8.0.2/dist/diff.min.js"></script>
+<script>
+"use strict";
+//==================== state ====================
+const state={
+  serverMode:false,
+  runList:[],            // [{id,profile,model,metrics,config,...}]
+  runs:new Map(),        // id -> RunData (loaded)
+  matrixList:[],
+  matrices:new Map(),
+  matrixId:null,
+  mode:'single',
+  runA:null, runB:null,
+  questionId:null,
+  tab:'overview',
+  rowView:'scoring',
+  qdiff:false,
+  filters:{search:'',group:'all',status:'all'},
+  matrixFilters:{model:'all',profile:'all',context:'all',sort:'macro_f1'},
+  sort:'index',
+  theme:'light',
+  loading:false,
+  manualSaving:false,
+  manualError:null,
+};
+
+//==================== helpers ====================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f3=n=>n==null||isNaN(n)?'—':Number(n).toFixed(3);
+const f2=n=>n==null||isNaN(n)?'—':Number(n).toFixed(2);
+const pct=n=>n==null||isNaN(n)?'—':(Number(n)*100).toFixed(1)+'%';
+const fmtCost=n=>n==null||isNaN(n)?'—':'$'+Number(n).toFixed(4);
+const fmtInt=n=>n==null||isNaN(n)?'—':String(Math.round(Number(n)));
+const SEP=' │ ';
+
+function statusOf(r){
+  if(!r) return 'none';
+  if(r.manual_review) return r.manual_review.decision==='correct'?'exact':'failed';
+  if(r.generated_ok===false||r.generated_error) return 'error';
+  if(r.generated_ok==null && r.generated_query==null) return 'none';
+  if(r.exact_match) return 'exact';
+  if((r.f1||0)===0) return 'failed';
+  return 'partial';
+}
+const STATUS_LABEL={exact:'exact match',partial:'partial',failed:'no overlap',error:'exec error',none:'not generated'};
+
+function makeLabel(profile,model,id,context){
+  const m=model?String(model).split('/').pop():null;
+  if(profile) return [context,profile,m].filter(Boolean).join('  ·  ');
+  return id;
+}
+
+//==================== loading ====================
+async function init(){
+  state.theme=localStorage.getItem('akgam-theme')||'light';
+  document.documentElement.dataset.theme=state.theme;
+  try{
+    const r=await fetch('/api/runs');
+    if(r.ok){
+      const j=await r.json();
+      state.serverMode=true;
+      state.runList=(j.runs||[]).filter(x=>x.has_debug!==false);
+      if(state.runList.length){
+        state.runA=state.runList[0].id;
+        await ensureRun(state.runA);
+      }
+    }
+  }catch(e){/* static mode */}
+  try{
+    const r=await fetch('/api/matrices');
+    if(r.ok){
+      const j=await r.json();
+      state.matrixList=j.matrices||[];
+      if(state.matrixList.length){
+        const preferred=state.matrixList.find(x=>x.is_ablation&&x.status==='completed')||state.matrixList.find(x=>x.is_ablation)||state.matrixList[0];
+        state.matrixId=preferred.id;
+        state.mode=preferred.is_ablation?'ablation':'matrix';
+        await ensureMatrix(state.matrixId);
+      }
+    }
+  }catch(e){/* static mode */}
+  render();
+}
+
+async function ensureRun(id){
+  if(!id||state.runs.has(id)) return state.runs.get(id);
+  if(!state.serverMode) return null;
+  state.loading=true; render();
+  try{
+    const r=await fetch('/api/run/'+encodeURIComponent(id));
+    const j=await r.json();
+    state.runs.set(id,buildRun(j));
+  }catch(e){console.error(e);}
+  state.loading=false;
+  return state.runs.get(id);
+}
+
+async function ensureMatrix(id){
+  if(!id||state.matrices.has(id)) return state.matrices.get(id);
+  if(!state.serverMode) return null;
+  state.loading=true; render();
+  try{
+    const r=await fetch('/api/matrix/'+encodeURIComponent(id));
+    const j=await r.json();
+    state.matrices.set(id,buildMatrix(j));
+  }catch(e){console.error(e);}
+  state.loading=false;
+  return state.matrices.get(id);
+}
+
+async function saveManualReview(decision){
+  const run=activeRun(), note=$('#manual-note');
+  if(!run||!state.questionId||!state.serverMode) return;
+  state.manualSaving=true; state.manualError=null;
+  renderMain();
+  try{
+    const response=await fetch('/api/run/'+encodeURIComponent(run.id)+'/manual-score',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question_id:state.questionId,decision,note:note?note.value:''}),
+    });
+    const payload=await response.json();
+    if(!response.ok) throw new Error(payload.error||'Could not save manual review');
+    const updated=buildRun(payload);
+    state.runs.set(run.id,updated);
+    const listed=state.runList.find(item=>item.id===run.id);
+    if(listed) Object.assign(listed,{metrics:updated.metrics,metrics_source:updated.manual?'manual':'automatic'});
+    state.matrices.clear();
+  }catch(error){
+    state.manualError=error.message||String(error);
+  }
+  state.manualSaving=false;
+  render();
+}
+
+function buildRun(payload){
+  const records=new Map(), order=[];
+  const setup=payload.setup||{};
+  const report=payload.report||{};
+  const scores=new Map((report.results||[]).filter(r=>r&&r.id!=null).map(r=>[r.id,r]));
+  for(const rec of (payload.records||[])){ if(rec&&rec.id!=null){records.set(rec.id,{...rec,...(scores.get(rec.id)||{})});order.push(rec.id);} }
+  const rawConfig=setup.config||(report.setup&&report.setup.config)||{};
+  const config={...rawConfig,
+    use_core_schema:rawConfig.use_ontology_primer??rawConfig.use_core_schema,
+    use_entity_indexing:rawConfig.use_entity_grounding??rawConfig.use_entity_indexing};
+  const metrics=report.metrics||setup.metrics||{};
+  const strategy=setup.strategy||setup.profile, grounding=setup.grounding||setup.context;
+  return {
+    id:payload.id, label:makeLabel(strategy,config.model,payload.id,grounding),
+    profile:strategy, model:config.model, context:grounding,
+    config, metrics, setup, report, records, order,
+    manual:payload.metricsSource==='manual'||report.metrics_source==='manual',
+    goldQueries:new Map(Object.entries(payload.goldQueries||{})),
+  };
+}
+
+function buildMatrix(payload){
+  const rows=(payload.rows||[]).map(r=>({...r,
+    profile:r.strategy||r.profile,context:r.grounding||r.context,
+    use_core_schema:r.use_ontology_primer??r.use_core_schema,
+    use_entity_indexing:r.use_entity_grounding??r.use_entity_indexing}));
+  return {
+    id:payload.id,
+    setup:payload.setup||{},
+    report:payload.report||{},
+    rows,
+    questionResults:payload.questionResults||[],
+  };
+}
+
+// ---- folder / file loading (static mode) ----
+async function loadFiles(fileList){
+  const files=Array.from(fileList);
+  const groups=new Map();   // runDir -> {report,manualReport,setup,debug,analysis,manualAnalysis}
+  for(const f of files){
+    const rel=f.webkitRelativePath||f.name;
+    const parts=rel.split('/');
+    const name=parts.pop();
+    const dir=parts.length?parts[parts.length-1]:(name.replace(/\.(jsonl|json)$/,''));
+    if(!groups.has(dir)) groups.set(dir,{});
+    const g=groups.get(dir);
+    if(name==='report.json') g.report=f;
+    else if(name==='manual_report.json') g.manualReport=f;
+    else if(name==='run_setup.json') g.setup=f;
+    else if(name==='debug_questions.jsonl') g.debug=f;
+    else if(name==='analysis_results.jsonl') g.analysis=f;
+    else if(name==='manual_analysis_results.jsonl') g.manualAnalysis=f;
+  }
+  const list=[];
+  for(const [dir,g] of groups){
+    const debugF=g.debug||g.manualAnalysis||g.analysis;
+    if(!debugF) continue;
+    const records=parseJsonl(await debugF.text());
+    const reportF=g.manualReport||g.report;
+    const report=reportF?JSON.parse(await reportF.text()):{};
+    const setup=g.setup?JSON.parse(await g.setup.text()):(report.setup||{});
+    const payload={id:dir,setup,report,records,goldQueries:{},metricsSource:g.manualReport?'manual':'automatic'};
+    const run=buildRun(payload);
+    state.runs.set(dir,run);
+    const config=run.config||{};
+    list.push({id:dir,profile:run.profile,model:run.model,metrics:run.metrics,metrics_source:run.manual?'manual':'automatic',config,
+      question_count:records.length,has_debug:!!g.debug});
+  }
+  // merge into runList (folder runs override)
+  const byId=new Map(state.runList.map(r=>[r.id,r]));
+  for(const r of list) byId.set(r.id,r);
+  state.runList=Array.from(byId.values()).sort((a,b)=>b.id.localeCompare(a.id));
+  if(list.length){ state.runA=list[0].id; }
+  render();
+}
+function parseJsonl(text){
+  const out=[];
+  for(const line of text.split('\n')){ const t=line.trim(); if(!t)continue; try{out.push(JSON.parse(t));}catch(e){} }
+  return out;
+}
+
+function hlSparql(src){
+  if(src==null) return '';
+  return typeof Prism==='undefined'||!Prism.languages.sparql?esc(src):Prism.highlight(String(src),Prism.languages.sparql,'sparql');
+}
+function diffLines(a,b){
+  if(typeof Diff==='undefined') return [
+    ...a.map((line,i)=>line===b[i]?{t:'eq',a:line,b:line}:{t:'del',a:line}),
+    ...b.flatMap((line,i)=>line===a[i]?[]:[{t:'add',b:line}]),
+  ];
+  return Diff.diffLines(a.join('\n'),b.join('\n')).flatMap(part=>
+    part.value.replace(/\n$/,'').split('\n').map(line=>part.added?{t:'add',b:line}:part.removed?{t:'del',a:line}:{t:'eq',a:line,b:line})
+  );
+}
+function renderQueryDiff(aText,bText,aLabel,bLabel){
+  const ops=diffLines((aText||'').replace(/\s+$/,'').split('\n'),(bText||'').replace(/\s+$/,'').split('\n'));
+  let L='',R='';
+  for(const o of ops){
+    if(o.t==='eq'){L+=lnHtml('',o.a,'');R+=lnHtml('',o.b,'');}
+    else if(o.t==='del'){L+=lnHtml('-',o.a,'del');R+=lnHtml('','','empty');}
+    else{L+=lnHtml('','','empty');R+=lnHtml('+',o.b,'add');}
+  }
+  return `<div class="diff">
+    <div class="col"><div class="code-head"><span class="t">− ${esc(aLabel)}</span></div>${L}</div>
+    <div class="col"><div class="code-head"><span class="t">+ ${esc(bLabel)}</span></div>${R}</div></div>`;
+}
+function lnHtml(g,text,cls){
+  return `<div class="ln ${cls}"><span class="gut">${g}</span><span>${cls==='empty'?'':hlSparql(text)}</span></div>`;
+}
+
+// answer-row set diff
+function classifyRows(goldRows,genRows){
+  goldRows=goldRows||[]; genRows=genRows||[];
+  const gk=goldRows.map(r=>r.join(SEP)), nk=genRows.map(r=>r.join(SEP));
+  const gset=new Set(gk), nset=new Set(nk);
+  const gold=goldRows.map((r,i)=>({row:r,key:gk[i],cls:nset.has(gk[i])?'tp':'fn'}));
+  const gen=genRows.map((r,i)=>({row:r,key:nk[i],cls:gset.has(nk[i])?'tp':'fp'}));
+  return {gold,gen,
+    tp:gen.filter(x=>x.cls==='tp').length,
+    fn:gold.filter(x=>x.cls==='fn').length,
+    fp:gen.filter(x=>x.cls==='fp').length};
+}
+function rowItem(cell,cls,mark){
+  const tag={tp:'✓',fn:'−',fp:'+'}[cls]||'';
+  return `<div class="rowitem ${cls}"><span class="tag">${tag}</span><span>${esc(cell)}</span>${mark?`<span class="rowmark">${esc(mark)}</span>`:''}</div>`;
+}
+function rowsToList(items,emptyMsg,markFn){
+  if(!items.length) return `<div class="rowlist"><div class="rowitem empty">${esc(emptyMsg)}</div></div>`;
+  return '<div class="rowlist">'+items.map(it=>rowItem(it.row.join(SEP),it.cls,markFn?markFn(it):'')).join('')+'</div>';
+}
+
+//==================== render: topbar ====================
+function render(){
+  document.body.classList.toggle('mobile-list',state.mode==='single'&&!state.questionId);
+  document.body.classList.toggle('question-open',state.mode==='single'&&!!state.questionId);
+  renderTopbar(); renderSidebarHead(); renderSidebarList(); renderMain();
+}
+function runOpt(id,sel){
+  const r=state.runList.find(x=>x.id===id);
+  const lbl=r?makeLabel(r.profile,r.model,r.id,r.context):id;
+  const f1=r&&r.metrics?r.metrics.macro_f1:null;
+  return `<option value="${esc(id)}" ${sel?'selected':''}>${esc(lbl)}${f1!=null?'  ·  F1 '+f2(f1):''}</option>`;
+}
+function renderTopbar(){
+  const el=$('#run-controls');
+  if(!state.runList.length&&!state.matrixList.length){ el.innerHTML=''; return; }
+  const opts=ids=>state.runList.map(r=>runOpt(r.id,r.id===ids)).join('');
+  const matrixList=state.mode==='ablation'?state.matrixList.filter(m=>m.is_ablation):state.matrixList;
+  const matrixOpts=matrixList.map(m=>`<option value="${esc(m.id)}" ${m.id===state.matrixId?'selected':''}>${esc(m.id)} · ${m.summary&&m.summary.runs?m.summary.runs:0} runs</option>`).join('');
+  const hasAblation=state.matrixList.some(m=>m.is_ablation);
+  let html=`<div class="seg" data-seg="mode">
+      ${state.matrixList.length?`<button data-mode="matrix" class="${state.mode==='matrix'?'active':''}">Matrix</button>`:''}
+      ${hasAblation?`<button data-mode="ablation" class="${state.mode==='ablation'?'active':''}">Ablation</button>`:''}
+      ${state.runList.length?`<button data-mode="single" class="${state.mode==='single'?'active':''}">Single</button>`:''}
+      ${state.runList.length?`<button data-mode="compare" class="${state.mode==='compare'?'active':''}">Compare</button>`:''}
+    </div>`;
+  if(state.mode==='matrix'||state.mode==='ablation'){
+    html+=`<div class="run-pick"><select class="sel" data-pick="matrix">${matrixOpts}</select></div>`;
+  }else if(state.mode==='single'){
+    html+=`<div class="run-pick"><select class="sel" data-pick="A">${opts(state.runA)}</select></div>`;
+  }else if(state.runList.length){
+    if(!state.runB){const o=state.runList.find(r=>r.id!==state.runA);state.runB=o?o.id:state.runA;}
+    html+=`<div class="run-pick a"><span class="lbl">A</span><select class="sel" data-pick="A">${opts(state.runA)}</select></div>
+           <span class="vs">vs</span>
+           <div class="run-pick"><span class="lbl">B</span><select class="sel" data-pick="B">${opts(state.runB)}</select></div>`;
+  }
+  el.innerHTML=html;
+}
+
+//==================== render: sidebar ====================
+function activeRun(){return state.runs.get(state.runA);}
+function activeMatrix(){return state.matrices.get(state.matrixId);}
+function matrixRows(){
+  const m=activeMatrix(); if(!m) return [];
+  const f=state.matrixFilters;
+  let rows=[...m.rows];
+  if(f.model!=='all') rows=rows.filter(r=>r.model===f.model);
+  if(f.profile!=='all') rows=rows.filter(r=>r.profile===f.profile);
+  if(f.context!=='all') rows=rows.filter(r=>r.context===f.context);
+  rows.sort((a,b)=>{
+    const k=f.sort;
+    if(k==='cost') return Number(b.total_cost||0)-Number(a.total_cost||0);
+    if(k==='time') return Number(b.total_duration_seconds||b.duration_seconds||0)-Number(a.total_duration_seconds||a.duration_seconds||0);
+    if(k==='tokens') return Number(b.total_tokens||0)-Number(a.total_tokens||0);
+    if(k==='calls') return Number(b.total_tool_calls||0)-Number(a.total_tool_calls||0);
+    if(k==='failures') return Number(b.failed_tool_calls||0)-Number(a.failed_tool_calls||0);
+    if(k==='empty') return Number(b.empty_tool_calls||0)-Number(a.empty_tool_calls||0);
+    if(k==='blocked') return Number(b.blocked_tool_calls||0)-Number(a.blocked_tool_calls||0);
+    if(k==='submission') return Number(b.final_submission_rate||0)-Number(a.final_submission_rate||0);
+    if(k==='prompt') return Number(b.mean_prompt_chars||0)-Number(a.mean_prompt_chars||0);
+    return Number(b[k]||0)-Number(a[k]||0);
+  });
+  return rows;
+}
+function recordsForList(){
+  // returns [{id, recA, recB}]
+  const A=state.runs.get(state.runA);
+  if(!A) return [];
+  if(state.mode==='single'){
+    return A.order.map(id=>({id,recA:A.records.get(id),recB:null}));
+  }
+  const B=state.runs.get(state.runB);
+  const ids=[...A.order]; const seen=new Set(ids);
+  if(B) for(const id of B.order) if(!seen.has(id)){ids.push(id);seen.add(id);}
+  return ids.map(id=>({id,recA:A.records.get(id),recB:B?B.records.get(id):null}));
+}
+function passFilter(rec){
+  const f=state.filters;
+  if(f.search){
+    const s=f.search.toLowerCase();
+    if(!((rec.id||'').toLowerCase().includes(s)||(rec.question||'').toLowerCase().includes(s))) return false;
+  }
+  if(f.group!=='all' && rec.group!==f.group) return false;
+  if(f.status!=='all' && statusOf(rec)!==f.status) return false;
+  return true;
+}
+function renderSidebarHead(){
+  const head=$('#sidebar-head');
+  if(state.mode==='matrix'||state.mode==='ablation'){
+    const m=activeMatrix();
+    if(!m){head.innerHTML='';return;}
+    const models=[...new Set(m.rows.map(r=>r.model).filter(Boolean))];
+    const profiles=[...new Set(m.rows.map(r=>r.profile).filter(Boolean))];
+    const contexts=[...new Set(m.rows.map(r=>r.context).filter(Boolean))];
+    const ablation=state.mode==='ablation';
+    const sorts=ablation
+      ? [['macro_f1','macro F1'],['accuracy','accuracy'],['calls','tool calls'],['failures','failed calls'],['empty','empty results'],['blocked','blocked calls'],['submission','submission rate'],['prompt','prompt size'],['tokens','tokens'],['cost','cost']]
+      : [['macro_f1','macro F1'],['accuracy','accuracy'],['micro_f1','micro F1'],['cost','cost'],['time','time'],['tokens','tokens']];
+    head.innerHTML=`
+      <div class="row"><span class="page-title">${ablation?'Ablation':'Matrix'}</span><span class="badge mono">${m.rows.length} conditions</span></div>
+      <div class="row"><select class="sel" data-mfilter="model">
+        <option value="all">all models</option>${models.map(x=>`<option value="${esc(x)}" ${state.matrixFilters.model===x?'selected':''}>${esc(x.split('/').slice(-2).join('/'))}</option>`).join('')}
+      </select></div>
+      ${ablation?`<div class="row"><select class="sel" data-mfilter="context">
+        <option value="all">all grounding conditions</option>${contexts.map(x=>`<option value="${esc(x)}" ${state.matrixFilters.context===x?'selected':''}>${esc(x)}</option>`).join('')}
+      </select></div>`:''}
+      <div class="row"><select class="sel" data-mfilter="profile">
+        <option value="all">all strategies</option>${profiles.map(x=>`<option value="${esc(x)}" ${state.matrixFilters.profile===x?'selected':''}>${esc(x)}</option>`).join('')}
+      </select></div>
+      <div class="row"><select class="sel" data-mfilter="sort">
+        ${sorts.map(([v,l])=>`<option value="${v}" ${state.matrixFilters.sort===v?'selected':''}>sort: ${l}</option>`).join('')}
+      </select></div>`;
+    return;
+  }
+  if(!state.runList.length){head.innerHTML='';return;}
+  const rows=recordsForList();
+  const recs=rows.map(r=>r.recA).filter(Boolean);
+  const groups=new Set(recs.map(r=>r.group));
+  const gCount=g=>recs.filter(r=>g==='all'||r.group===g).length;
+  const groupChips=['all',...groups].map(g=>
+    `<button class="chip ${state.filters.group===g?'active':''}" data-filter="group" data-val="${esc(g)}">${esc(g==='all'?'all groups':g)} <span class="ct">${gCount(g)}</span></button>`).join('');
+  const statuses=['all','exact','partial','failed','error','none'];
+  const sCount=s=>recs.filter(r=>s==='all'||statusOf(r)===s).length;
+  const statusChips=statuses.filter(s=>s==='all'||sCount(s)>0).map(s=>
+    `<button class="chip ${state.filters.status===s?'active':''}" data-filter="status" data-val="${s}">${s==='all'?'all':esc(STATUS_LABEL[s]||s)} <span class="ct">${sCount(s)}</span></button>`).join('');
+  head.innerHTML=`
+    <div class="row">
+      <input class="inp" id="search" aria-label="Filter questions" placeholder="Filter questions…" value="${esc(state.filters.search)}">
+    </div>
+    <div class="filterbar">${groupChips}</div>
+    <div class="filterbar">${statusChips}</div>
+    <div class="row" style="justify-content:space-between">
+      <span class="hint">${recs.length} question${recs.length!==1?'s':''}</span>
+      <select class="sel" id="sortsel" style="height:26px;font-size:11px">
+        ${[['index','order'],['f1','F1 ↓'],['f1a','F1 ↑'],['duration','slowest'],['id','id']].map(([v,l])=>`<option value="${v}" ${state.sort===v?'selected':''}>sort: ${l}</option>`).join('')}
+      </select>
+    </div>`;
+}
+function sortRows(rows){
+  const key=state.sort;
+  const f1=r=>r.recA?(r.recA.f1||0):-1;
+  const dur=r=>r.recA?(r.recA.duration_seconds||0):0;
+  const idx=r=>r.recA?(r.recA.index||0):9999;
+  const arr=[...rows];
+  if(key==='f1') arr.sort((a,b)=>f1(b)-f1(a));
+  else if(key==='f1a') arr.sort((a,b)=>f1(a)-f1(b));
+  else if(key==='duration') arr.sort((a,b)=>dur(b)-dur(a));
+  else if(key==='id') arr.sort((a,b)=>a.id.localeCompare(b.id));
+  else arr.sort((a,b)=>idx(a)-idx(b));
+  return arr;
+}
+function f1Bar(rec){
+  const st=statusOf(rec), v=rec?Math.max(0,Math.min(1,rec.f1||0)):0;
+  return `<span class="f1bar s-${st}"><i style="width:${(v*100).toFixed(0)}%"></i></span>`;
+}
+function deltaHtml(d){
+  if(d==null||isNaN(d)) return '<span class="delta flat">·</span>';
+  const r=Math.round(d*1000)/1000;
+  if(r>0) return `<span class="delta up">▲${f2(r)}</span>`;
+  if(r<0) return `<span class="delta down">▼${f2(Math.abs(r))}</span>`;
+  return '<span class="delta flat">=</span>';
+}
+function renderSidebarList(){
+  const list=$('#sidebar-list');
+  if(state.mode==='matrix'||state.mode==='ablation'){
+    const rows=matrixRows();
+    if(!rows.length){list.innerHTML=`<div class="hint" style="padding:16px">No matrix rows.</div>`;return;}
+    list.innerHTML=rows.map(r=>`<button class="qrow" data-open-run="${esc(String(r.run_dir||'').split('/').pop())}">
+      <div class="top"><span class="dot s-${r.status==='completed'?'exact':'error'}"></span><span class="qid">${esc(state.mode==='ablation'?(r.context||'context unknown'):`${r.profile} · rep${r.repeat_index}`)}</span></div>
+      <div class="qtext">${esc(r.model)}${state.mode==='ablation'?` · ${esc(r.profile)}`:''}</div>
+      <div class="metrics">${f1Bar({f1:r.macro_f1,exact_match:r.accuracy===1,generated_ok:r.status==='completed'})}<span>F1 ${f2(r.macro_f1)}</span>${state.mode==='ablation'?`<span>${fmtInt(r.total_tool_calls)} calls</span>`:`<span>${fmtCost(r.total_cost)}</span>`}</div>
+    </button>`).join('');
+    return;
+  }
+  if(!state.runList.length){list.innerHTML=`<div class="hint" style="padding:14px">No runs loaded.</div>`;return;}
+  if(state.loading && !state.runs.get(state.runA)){list.innerHTML=`<div class="hint" style="padding:16px"><span class="spinner"></span> loading…</div>`;return;}
+  let rows=recordsForList().filter(r=>passFilter(r.recA||r.recB||{}));
+  rows=sortRows(rows);
+  if(!rows.length){list.innerHTML=`<div class="hint" style="padding:16px">No questions match the filter.</div>`;return;}
+  list.innerHTML=rows.map(r=>{
+    const rec=r.recA||r.recB; const st=statusOf(r.recA);
+    const active=r.id===state.questionId?'active':'';
+    let bottom;
+    if(state.mode==='compare'){
+      const fa=r.recA?r.recA.f1:null, fb=r.recB?r.recB.f1:null;
+      bottom=`<div class="cmp-mini">
+        <span><span class="lab">A</span> ${f2(fa)}</span>
+        <span><span class="lab">B</span> ${f2(fb)}</span>
+        ${deltaHtml(fb!=null&&fa!=null?fb-fa:null)}</div>`;
+    }else{
+      bottom=`<div class="metrics">${f1Bar(r.recA)}<span>F1 ${f2(rec.f1)}</span><span>P ${f2(rec.precision)}</span><span>R ${f2(rec.recall)}</span></div>`;
+    }
+    return `<button class="qrow ${active}" data-qid="${esc(r.id)}">
+      <div class="top"><span class="dot s-${st}"></span><span class="qid">${esc(r.id)}</span>${rec.manual_review?'<span class="badge mono">manual</span>':''}</div>
+      <div class="qtext">${esc(rec.question||'(no question text)')}</div>
+      ${bottom}</button>`;
+  }).join('');
+}
+
+//==================== render: main ====================
+function renderMain(){
+  const main=$('#main');
+  if(!state.runList.length&&!state.matrixList.length){ main.innerHTML=emptyState(); wireDrop(); return; }
+  if(state.mode==='matrix'){ main.innerHTML=matrixOverview(); return; }
+  if(state.mode==='ablation'){ main.innerHTML=ablationOverview(); return; }
+  if(state.loading && !state.runs.get(state.runA)){ main.innerHTML=`<div class="empty"><span class="spinner"></span></div>`; return; }
+  if(state.mode==='compare'){
+    main.innerHTML = state.questionId ? compareQuestion() : compareOverview();
+  }else{
+    main.innerHTML = state.questionId ? inspector() : runOverview();
+  }
+}
+
+function emptyState(){
+  return `<div class="empty"><div class="drop" id="dropzone">
+    <div class="big-glyph">⌗</div>
+    <h1>Load experiment runs</h1>
+    <p>Point the explorer at your <span class="mono">results/runs</span> folder, or drop
+       <span class="mono">debug_questions.jsonl</span> files here. Or launch with
+       <span class="mono">python serve.py</span> to auto-discover runs and gold queries.</p>
+    <div class="actions">
+      <button class="btn btn-primary" data-action="folder">Open runs folder</button>
+      <button class="btn btn-outline" data-action="files">Choose files</button>
+    </div>
+  </div></div>`;
+}
+
+function matrixOverview(){
+  const m=activeMatrix();
+  if(!m) return `<div class="empty"><span class="spinner"></span></div>`;
+  const rows=matrixRows();
+  const summary=(m.report&&m.report.summary)||{};
+  const totalCost=summary.total_cost??rows.reduce((a,r)=>a+Number(r.total_cost||0),0);
+  const totalTokens=summary.total_tokens??rows.reduce((a,r)=>a+Number(r.total_tokens||0),0);
+  const totalTime=summary.total_duration_seconds??rows.reduce((a,r)=>a+Number(r.duration_seconds||0),0);
+  const rowHtml=rows.map(r=>`<tr>
+    <td><span class="badge ${r.status==='completed'?'s-exact':'s-error'}">${esc(r.status||'unknown')}</span></td>
+    <td class="m">${esc(r.model)}</td>
+    <td class="m">${esc(r.profile)}</td>
+    <td class="m">${esc(r.repeat_index)}</td>
+    <td class="m">${pct(r.accuracy)}</td>
+    <td class="m">${f3(r.macro_f1)}</td>
+    <td class="m">${f3(r.micro_f1)}</td>
+    <td class="m">${esc(r.exact_matches??'—')}</td>
+    <td class="m">${f2(r.total_duration_seconds||r.duration_seconds)}s</td>
+    <td class="m">${fmtInt(r.total_tokens)}</td>
+    <td class="m">${fmtCost(r.total_cost)}</td>
+    <td><button class="btn btn-outline" data-open-run="${esc(String(r.run_dir||'').split('/').pop())}">Open</button></td>
+  </tr>`).join('')||`<tr><td colspan="12" class="muted">No matrix rows.</td></tr>`;
+  return `<div class="pad wide">
+    <div class="page-title">Matrix overview</div>
+    <div class="muted mono" style="font-size:11px;margin-top:3px">${esc(m.id)}</div>
+    <div class="stats" style="margin-top:14px">
+      ${stat('runs',summary.runs??rows.length)}
+      ${stat('completed',summary.completed??rows.filter(r=>r.status==='completed').length)}
+      ${stat('failed',summary.failed??rows.filter(r=>r.status==='failed').length)}
+      ${stat('time',f2(totalTime)+'s')}
+      ${stat('tokens',fmtInt(totalTokens))}
+      ${stat('cost',fmtCost(totalCost))}
+    </div>
+    <h2 class="sec">Runs</h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>status</th><th>model</th><th>strategy</th><th>k</th><th>accuracy</th><th>macro F1</th><th>micro F1</th><th>exact</th><th>time</th><th>tokens</th><th>cost</th><th></th></tr></thead><tbody>${rowHtml}</tbody></table></div>
+    <h2 class="sec">Question heatmap <span class="muted" style="text-transform:none;font-weight:400">— F1 by run, click cells to inspect</span></h2>
+    ${matrixHeatmap(m,false)}
+  </div>`;
+}
+
+function factorBadge(on,label){
+  return `<span class="badge ${on?'s-exact':'s-none'}" title="${esc(label)} ${on?'enabled':'disabled'}">${on?'✓':'·'} ${esc(label[0])}</span>`;
+}
+
+function ablationOverview(){
+  const m=activeMatrix();
+  if(!m) return `<div class="empty"><span class="spinner"></span></div>`;
+  const rows=matrixRows(), all=m.rows||[], setup=m.setup||{}, cfg=setup.config_overrides||{};
+  const models=[...new Set(all.map(r=>r.model).filter(Boolean))];
+  const temps=[...new Set(all.map(r=>r.temperature).filter(v=>v!=null))];
+  const seeds=[...new Set(all.map(r=>r.seed).filter(v=>v!=null))];
+  const budgets=[...new Set(all.map(r=>r.max_tool_calls).filter(v=>v!=null))];
+  const questions=new Set((m.questionResults||[]).map(r=>r.id)).size || all[0]?.questions_evaluated || 0;
+  const budget=cfg.max_tool_calls??(budgets.join(', ')||'—');
+  const conditionRows=rows.map(r=>`<tr>
+    <td><span class="badge ${r.status==='completed'?'s-exact':r.status==='failed'?'s-error':'s-partial'}">${esc(r.status||'running')}</span></td>
+    <td class="m"><b>${esc(r.context||'full')}</b></td>
+    <td>${factorBadge(r.use_core_schema,'Ontology primer')}</td>
+    <td>${factorBadge(r.use_schema_retrieval,'Schema retrieval')}</td>
+    <td>${factorBadge(r.use_entity_indexing,'Entity grounding')}</td>
+    <td class="m">${esc(r.exact_matches??'—')}/${esc(r.questions_evaluated??questions)}</td>
+    <td class="m">${f3(r.macro_f1)}</td>
+    <td class="m">${fmtInt(r.total_tool_calls)} <span class="muted">(${f2(r.mean_tool_calls)})</span></td>
+    <td class="m">${fmtInt(r.executed_tool_calls)}</td>
+    <td class="m">${fmtInt(r.failed_tool_calls)}</td>
+    <td class="m">${fmtInt(r.empty_tool_calls)}</td>
+    <td class="m">${fmtInt(r.blocked_tool_calls)}</td>
+    <td class="m">${pct(r.final_submission_rate)}</td>
+    <td class="m">${fmtInt(r.mean_prompt_chars)}</td>
+    <td class="m">${fmtInt(r.total_tokens)}</td>
+    <td class="m">${fmtCost(r.total_cost)}</td>
+    <td><button class="btn btn-outline" data-open-run="${esc(String(r.run_dir||'').split('/').pop())}">Open</button></td>
+  </tr>`).join('')||`<tr><td colspan="17" class="muted">No matching conditions.</td></tr>`;
+  return `<div class="pad wide">
+    <div class="page-title">Grounding ablation</div>
+    <div class="muted mono" style="font-size:11px;margin-top:3px">${esc(m.id)}</div>
+    <div class="stats" style="margin-top:14px">
+      ${stat('model',models.map(x=>x.split('/').slice(-2).join('/')).join(', ')||'—')}
+      ${stat('temperature',temps.join(', ')||(cfg.temperature??'—'))}
+      ${stat('seed',seeds.join(', ')||(cfg.seed??'—'))}
+      ${stat('tool budget',budget)}
+      ${stat('questions',questions)}
+      ${stat('status',setup.status||'running')}
+    </div>
+    <h2 class="sec">Conditions <span class="muted" style="text-transform:none;font-weight:400">— filters and sorting also apply to the heatmap</span></h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>status</th><th>grounding</th><th>ontology primer</th><th>schema retrieval</th><th>entity grounding</th><th>exact</th><th>F1</th><th>calls (mean)</th><th>executed</th><th>failed</th><th>empty</th><th>blocked</th><th>submitted</th><th>prompt chars</th><th>tokens</th><th>cost</th><th></th></tr></thead><tbody>${conditionRows}</tbody></table></div>
+    <h2 class="sec">Question heatmap <span class="muted" style="text-transform:none;font-weight:400">— F1 by grounding condition; hover for tool/error metrics, click to inspect</span></h2>
+    ${matrixHeatmap(m,true)}
+  </div>`;
+}
+
+function matrixHeatmap(m,ablation=false){
+  const cols=matrixRows().map(r=>({run_id:String(r.run_dir||'').split('/').pop(),label:ablation?(r.context||'full'):`${String(r.model||'').split('/').slice(-2).join('/')} · ${r.profile} · k${r.repeat_index}`}));
+  const byQ=new Map();
+  for(const qr of m.questionResults||[]){
+    if(!byQ.has(qr.id)) byQ.set(qr.id,{id:qr.id,question:qr.question,byRun:new Map()});
+    byQ.get(qr.id).byRun.set(qr.run_id,qr);
+  }
+  const rows=[...byQ.values()].sort((a,b)=>a.id.localeCompare(b.id));
+  if(!cols.length||!rows.length) return `<div class="note info">No per-question matrix rows yet. Open child runs for details.</div>`;
+  const head=`<tr><th>question</th>${cols.map(c=>`<th title="${esc(c.label)}">${esc(c.label)}</th>`).join('')}</tr>`;
+  const body=rows.map(q=>`<tr><td><span class="mono">${esc(q.id)}</span><br><span class="muted">${esc((q.question||'').slice(0,80))}</span></td>${
+    cols.map(c=>{
+      const r=q.byRun.get(c.run_id);
+      const st=r?statusOf({generated_ok:r.generated_ok,generated_error:r.generated_error,generated_query:'x',exact_match:r.exact_match,f1:r.f1}):'none';
+      const title=r?[
+        `${c.label} · F1 ${f3(r.f1)}`,
+        `calls ${r.tool_call_count??'—'} · executed ${r.executed_tool_call_count??'—'}`,
+        `failed ${r.failed_tool_call_count??'—'} · empty ${r.empty_tool_call_count??'—'} · blocked ${r.blocked_tool_call_count??'—'}`,
+        `submissions ${r.final_submission_count??'—'} · tokens ${fmtInt(r.total_tokens)} · cost ${fmtCost(r.cost)}`,
+        r.agent_error?`error: ${r.agent_error}`:'',
+      ].filter(Boolean).join('\n'):'';
+      return `<td>${r?`<button class="hcell ${st}" title="${esc(title)}" data-open-run="${esc(c.run_id)}" data-open-q="${esc(q.id)}">${f2(r.f1)}</button>`:'<span class="hcell none">—</span>'}</td>`;
+    }).join('')
+  }</tr>`).join('');
+  return `<div class="heatwrap"><table class="heat"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+// ---- run overview ----
+function runOverview(){
+  const run=activeRun();
+  if(!run) return `<div class="empty"><span class="spinner"></span></div>`;
+  const m=run.metrics||{}, c=run.config||{};
+  const recs=run.order.map(id=>run.records.get(id)).filter(Boolean);
+  const total=recs.length;
+  const toggles=['use_core_schema','use_schema_retrieval','use_entity_indexing'];
+  const toggleLabels={use_core_schema:'ontology primer',use_schema_retrieval:'schema retrieval',use_entity_indexing:'entity grounding'};
+  const chips=toggles.filter(t=>t in c).map(t=>{
+    const on=!!c[t];
+    return `<span class="badge ${on?'s-exact':'s-none'}">${on?'✓':'·'} ${toggleLabels[t]}</span>`;
+  }).join('');
+  // group breakdown
+  const groups={};
+  for(const r of recs){const g=r.group||'?';(groups[g]=groups[g]||[]).push(r);}
+  const groupRows=Object.entries(groups).map(([g,rs])=>{
+    const avg=rs.reduce((a,r)=>a+(r.f1||0),0)/rs.length;
+    const ex=rs.filter(r=>r.exact_match).length;
+    return `<tr><td>${esc(g)}</td><td class="m">${rs.length}</td><td class="m">${f3(avg)}</td><td class="m">${ex}/${rs.length}</td></tr>`;
+  }).join('');
+  // results table
+  const sorted=[...recs].sort((a,b)=>(a.index||0)-(b.index||0));
+  const tbl=sorted.map(r=>{
+    const st=statusOf(r);
+    return `<tr class="click" data-qid="${esc(r.id)}">
+      <td><span class="dot s-${st}"></span>${r.manual_review?' <span class="badge mono">manual</span>':''}</td>
+      <td class="m">${esc(r.id)}</td>
+      <td>${esc((r.question||'').slice(0,72))}</td>
+      <td class="m">${f3(r.f1)}</td><td class="m">${f3(r.precision)}</td><td class="m">${f3(r.recall)}</td>
+      <td class="m">${r.exact_match?'<span style="color:hsl(var(--success))">✓</span>':'·'}</td>
+      <td class="m">${f2(r.duration_seconds)}s</td></tr>`;
+  }).join('');
+  return `<div class="pad">
+    <div class="page-title">${esc(run.label)} ${run.manual?'<span class="badge mono">manual metrics</span>':''}</div>
+    <div class="muted mono" style="font-size:11px;margin-top:3px">${esc(run.id)}</div>
+    <div class="meta" style="margin:12px 0;display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
+    <div class="stats" style="margin-top:14px">
+      ${stat('accuracy',pct(m.accuracy))}
+      ${stat('macro F1',f3(m.macro_f1))}
+      ${stat('micro F1',f3(m.micro_f1))}
+      ${stat('macro P',f3(m.macro_precision))}
+      ${stat('macro R',f3(m.macro_recall))}
+      ${stat('exact',`${m.exact_matches??'—'}/${m.questions_evaluated??total}`)}
+    </div>
+    <h2 class="sec">By group</h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>group</th><th>n</th><th>avg F1</th><th>exact</th></tr></thead><tbody>${groupRows}</tbody></table></div>
+    <h2 class="sec">Questions <span class="muted" style="text-transform:none;font-weight:400">— click a row to inspect</span></h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>id</th><th>question</th><th>F1</th><th>P</th><th>R</th><th>exact</th><th>time</th></tr></thead><tbody>${tbl}</tbody></table></div>
+  </div>`;
+}
+function stat(k,v,cls=''){return `<div class="stat ${cls}"><div class="k">${esc(k)}</div><div class="v sm">${v}</div></div>`;}
+
+// ---- single inspector ----
+function inspector(){
+  const run=activeRun(); if(!run) return '';
+  const r=run.records.get(state.questionId);
+  if(!r) return `<div class="pad"><p class="muted">Question not in this run.</p></div>`;
+  const st=statusOf(r);
+  const traceCount=(r.attempts&&r.attempts.length)||(r.tool_calls&&r.tool_calls.length)||0;
+  const ctxCount=(r.retrieved_schema_docs||[]).length+(r.retrieved_entity_matches||[]).length+(r.few_shots||[]).length;
+  const tabs=[['overview','Overview',''],['query','Query',''],['rows','Answer rows',(r.fp||0)+(r.fn||0)?'⚠':''],
+    ['context','Grounding',ctxCount||''],['trace','Trace',traceCount||'']];
+  const head=`<div class="q-head">
+      <button class="btn btn-outline mobile-only" data-action="back">← Questions</button>
+      <div class="meta"><span class="mono muted" style="font-size:11px">${esc(r.id)}</span>
+        <span class="badge mono">${esc(r.group||'')}</span>
+        ${run.context?`<span class="badge mono">${esc(run.context)}</span>`:''}
+        <span class="badge s-${st}">${esc(STATUS_LABEL[st])}</span>
+        ${r.manual_review?`<span class="badge mono">manual ${esc(r.manual_review.decision)}</span>`:''}</div>
+      <div class="qbig">${esc(r.question||'')}</div>
+    </div>`;
+  const tabBar=`<div class="tabs">${tabs.map(([k,l,c])=>`<button data-tab="${k}" class="${state.tab===k?'active':''}">${l}${c!==''?`<span class="ct">${c}</span>`:''}</button>`).join('')}</div>`;
+  let body='';
+  if(state.tab==='overview') body=tabOverview(r);
+  else if(state.tab==='query') body=tabQuery(run,r);
+  else if(state.tab==='rows') body=tabRows(r);
+  else if(state.tab==='context') body=tabContext(r);
+  else if(state.tab==='trace') body=tabTrace(r);
+  return `<div class="pad">${head}${tabBar}${body}</div>`;
+}
+function tabOverview(r){
+  const calls=toolStats(r);
+  const err=r.generated_error?`<div class="note" style="margin-bottom:14px"><b>Execution error</b><br><span class="mono">${esc(r.generated_error)}</span></div>`:'';
+  return `${err}<div class="stats">
+    ${stat('precision',f3(r.precision))}${stat('recall',f3(r.recall))}${stat('F1',f3(r.f1))}
+    ${stat('TP',r.tp,'tp')}${stat('FP',r.fp,'fp')}${stat('FN',r.fn,'fn')}
+    ${stat('exact',r.exact_match?'yes':'no')}${stat('duration',f2(r.duration_seconds)+'s')}
+    ${stat('gold rows',r.gold_row_count)}${stat('gen rows',r.generated_row_count)}
+    ${stat('tool calls',calls.attempted)}${stat('executed',calls.executed)}
+    ${stat('failed',calls.failed)}${stat('empty',calls.empty)}${stat('blocked',calls.blocked)}
+    ${stat('submissions',calls.submissions)}
+  </div>
+  <h2 class="sec">Details</h2>
+  <div class="card pad"><div class="kv">
+    <span class="k">endpoint</span><span class="v">${esc(r.generated_endpoint||'—')}</span>
+    <span class="k">gold columns</span><span class="v">${esc((r.gold_columns||[]).join(', ')||'—')}</span>
+    <span class="k">gen columns</span><span class="v">${esc((r.generated_columns||[]).join(', ')||'—')}</span>
+    <span class="k">gold ok</span><span class="v">${r.gold_ok===false?'no':'yes'}</span>
+    <span class="k">gen ok</span><span class="v">${r.generated_ok==null?'not generated':(r.generated_ok?'yes':'no')}</span>
+    <span class="k">prompt chars</span><span class="v">${fmtInt(r.prompt_chars??(r.prompt||'').length)}</span>
+    <span class="k">schema docs</span><span class="v">${r.retrieved_schema_doc_count??(r.retrieved_schema_docs||[]).length}</span>
+    <span class="k">entity matches</span><span class="v">${r.retrieved_entity_match_count??(r.retrieved_entity_matches||[]).length}</span>
+    <span class="k">gold hash</span><span class="v">${esc((r.gold_query_hash||'').slice(0,16))}</span>
+  </div></div>${manualReviewPanel(r)}`;
+}
+function manualReviewPanel(r){
+  if(!state.serverMode) return '';
+  const review=r.manual_review||{}, auto=r.automatic_scoring||r;
+  const reviewed=review.reviewed_at?new Date(review.reviewed_at).toLocaleString():'';
+  const disabled=state.manualSaving?'disabled':'';
+  return `<h2 class="sec">Manual review</h2><div class="card pad review">
+    <div class="review-head">
+      <span class="badge mono">automatic F1 ${f3(auto.f1)}</span>
+      <span class="badge mono">automatic exact ${auto.exact_match?'yes':'no'}</span>
+      ${review.decision?`<span class="badge s-${review.decision==='correct'?'exact':'failed'}">manual ${esc(review.decision)}</span>`:''}
+      ${reviewed?`<span class="hint">reviewed ${esc(reviewed)}</span>`:''}
+    </div>
+    <label class="hint" for="manual-note">Review note (optional)</label>
+    <textarea class="inp" id="manual-note" aria-label="Manual review note" maxlength="4000" placeholder="Why the automatic scorer missed this answer">${esc(review.note||'')}</textarea>
+    <div class="review-actions">
+      <button class="btn ${review.decision==='correct'?'btn-primary':'btn-outline'}" data-manual="correct" ${disabled}>Correct</button>
+      <button class="btn ${review.decision==='incorrect'?'btn-primary':'btn-outline'}" data-manual="incorrect" ${disabled}>Incorrect</button>
+      <button class="btn btn-outline" data-manual="auto" ${disabled}>Use automatic</button>
+      ${state.manualSaving?'<span class="hint"><span class="spinner"></span> saving…</span>':''}
+      ${state.manualError?`<span class="review-error">${esc(state.manualError)}</span>`:''}
+    </div>
+  </div>`;
+}
+function codeBlock(title,query,right=''){
+  return `<div class="codewrap"><div class="code-head"><span class="t">${esc(title)}</span>${right}</div>
+    <pre class="code">${hlSparql(query||'')}</pre></div>`;
+}
+function tabQuery(run,r){
+  const gold=run.goldQueries.get(r.id);
+  const gen=r.generated_query;
+  let html='';
+  if(gen){
+    html+=codeBlock('Generated query',gen,`<span class="badge mono">${esc((r.generated_endpoint||'').split('/').pop()||'')}</span>`);
+  }else{
+    html+=`<div class="note info">No generated query in this record (gold-only / dry run).</div>`;
+  }
+  if(gold){
+    html+=`<div style="height:14px"></div>`;
+    if(gen){
+      html+=`<div class="flex ac" style="justify-content:space-between;margin-bottom:8px">
+        <h2 class="sec" style="margin:0">Gold vs generated</h2>
+        <button class="btn btn-outline" data-action="qdiff">${state.qdiff?'Show side-by-side':'Show line diff'}</button></div>`;
+      html+= state.qdiff ? renderQueryDiff(gold,gen,'gold','generated')
+        : `<div class="rowdiff">${codeBlock('Gold query',gold)}${codeBlock('Generated query',gen)}</div>`;
+    }else{
+      html+=codeBlock('Gold query',gold);
+    }
+  }else{
+    html+=`<div style="height:12px"></div><div class="note info">
+      Gold query <b>text</b> is not stored in the debug log (only a hash: <span class="mono">${esc((r.gold_query_hash||'').slice(0,24))}</span>).
+      Launch via <span class="mono">serve.py</span> to load gold <span class="mono">.rq</span> text for diffing, or compare the <b>answer rows</b> tab.</div>`;
+  }
+  return html;
+}
+function tabRows(r){
+  const sub=`<div class="seg" style="margin-bottom:14px">
+      <button data-rowview="scoring" class="${state.rowView==='scoring'?'active':''}">Scoring diff</button>
+      <button data-rowview="full" class="${state.rowView==='full'?'active':''}">Full rows</button></div>`;
+  if(state.rowView==='full') return sub+fullRows(r);
+  const cl=classifyRows(r.gold_scoring_rows,r.generated_scoring_rows);
+  return sub+`
+    <div class="stats" style="margin-bottom:14px;max-width:430px">
+      ${stat('TP',cl.tp,'tp')}${stat('FN missing',cl.fn,'fn')}${stat('FP extra',cl.fp,'fp')}</div>
+    <div class="rowdiff">
+      <div class="rowcol"><h3><span>Gold rows</span><span class="mono">${cl.gold.length} · recall ${f2(r.recall)}</span></h3>
+        ${rowsToList(cl.gold,'no gold rows')}</div>
+      <div class="rowcol"><h3><span>Generated rows</span><span class="mono">${cl.gen.length} · precision ${f2(r.precision)}</span></h3>
+        ${rowsToList(cl.gen,'no generated rows')}</div>
+    </div>
+    <p class="hint" style="margin-top:10px"><span style="color:hsl(var(--success))">✓ matched (TP)</span> ·
+      <span style="color:hsl(var(--destructive))">− missing from generated (FN)</span> ·
+      <span style="color:hsl(var(--warning))">+ extra in generated (FP)</span></p>`;
+}
+function fullRows(r){
+  const tbl=(cols,rows)=>{
+    cols=cols&&cols.length?cols:((rows[0]||[]).map((_,i)=>'c'+i));
+    const head=cols.map(c=>`<th>${esc(c)}</th>`).join('');
+    const body=(rows||[]).map(row=>`<tr>${row.map(c=>`<td class="m">${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td class="muted" colspan="${cols.length}">no rows</td></tr>`;
+    return `<div class="tblwrap"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  };
+  return `<div class="rowdiff">
+    <div class="rowcol"><h3><span>Gold</span><span class="mono">${(r.gold_rows||[]).length} rows</span></h3>${tbl(r.gold_columns,r.gold_rows)}</div>
+    <div class="rowcol"><h3><span>Generated</span><span class="mono">${(r.generated_rows||[]).length} rows</span></h3>${tbl(r.generated_columns,r.generated_rows)}</div>
+  </div>`;
+}
+function tabContext(r){
+  const docs=r.retrieved_schema_docs||[], ents=r.retrieved_entity_matches||[], fs=r.few_shots||[];
+  let html='';
+  html+=`<details class="acc" open><summary>Retrieved schema docs<span class="ct">${docs.length}</span></summary><div class="acc-body">`;
+  html+= docs.length?docs.map(d=>`<div style="margin-bottom:10px"><div class="mono" style="font-size:11px;color:hsl(var(--muted-foreground))">${esc(d.iri||d.doc_type||'')}</div>
+      <pre class="code" style="border:1px solid hsl(var(--border));border-radius:6px;margin-top:4px">${esc(d.answer||'')}</pre></div>`).join(''):'<p class="muted">none</p>';
+  html+=`</div></details>`;
+  html+=`<details class="acc"><summary>Entity matches<span class="ct">${ents.length}</span></summary><div class="acc-body">`;
+  html+= ents.length?`<table class="tbl"><thead><tr><th>label</th><th>curie</th><th>part #</th></tr></thead><tbody>${ents.map(e=>`<tr><td>${esc(e.label)}</td><td class="m">${esc(e.curie)}</td><td class="m">${esc(e.part_number||'—')}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">none</p>';
+  html+=`</div></details>`;
+  html+=`<details class="acc"><summary>Few-shot examples<span class="ct">${fs.length}</span></summary><div class="acc-body">`;
+  html+= fs.length?fs.map((f,i)=>`<div style="margin-bottom:10px"><div class="mono muted" style="font-size:11px">${i+1}. ${esc(f.question||'')}</div><pre class="code" style="border:1px solid hsl(var(--border));border-radius:6px;margin-top:4px">${hlSparql(f.query||'')}</pre></div>`).join(''):'<p class="muted">none</p>';
+  html+=`</div></details>`;
+  return html;
+}
+function toolStats(r){
+  const tools=r.tool_calls||[];
+  const response=t=>t.response||{};
+  const resultCount=t=>response(t).total_result_count??response(t).result?.total_result_count;
+  const explicit=(key,fallback)=>r[key]==null?fallback:Number(r[key]);
+  return {
+    attempted:explicit('tool_call_count',tools.length),
+    executed:explicit('executed_tool_call_count',tools.filter(t=>t.executed).length),
+    failed:explicit('failed_tool_call_count',tools.filter(t=>t.executed&&response(t).ok===false).length),
+    empty:explicit('empty_tool_call_count',tools.filter(t=>response(t).ok&&resultCount(t)===0).length),
+    blocked:explicit('blocked_tool_call_count',tools.filter(t=>!t.executed).length),
+    submissions:explicit('final_submission_count',(r.final_submissions||[]).length),
+  };
+}
+function toolClass(t){
+  const resp=t.response||{};
+  const count=resp.total_result_count??resp.result?.total_result_count;
+  if(!t.executed) return {cls:'error',label:'blocked'};
+  if(resp.ok===false) return {cls:'error',label:'failed'};
+  if(resp.ok&&count===0) return {cls:'tool',label:'empty',count};
+  return {cls:'tool',label:'ok',count};
+}
+function tabTrace(r){
+  const stats=toolStats(r);
+  let html=`<div class="metric-strip">
+    <div class="grp"><span class="lab">attempted</span><span class="nums"><span class="a">${stats.attempted}</span></span></div>
+    <div class="grp"><span class="lab">executed</span><span class="nums"><span class="a">${stats.executed}</span></span></div>
+    <div class="grp"><span class="lab">failed</span><span class="nums"><span class="a">${stats.failed}</span></span></div>
+    <div class="grp"><span class="lab">empty</span><span class="nums"><span class="a">${stats.empty}</span></span></div>
+    <div class="grp"><span class="lab">blocked</span><span class="nums"><span class="a">${stats.blocked}</span></span></div>
+    <div class="grp"><span class="lab">submissions</span><span class="nums"><span class="a">${stats.submissions}</span></span></div>
+  </div>`+auditFlags(r);
+  html+='<div class="chat">';
+  if(r.prompt) html+=chatMsg('user','prompt',[`${r.prompt.length} ch`],r.prompt);
+  const attempts=r.attempts||[], tools=r.tool_calls||[];
+  if(attempts.length){
+    html+=attempts.map(a=>{
+      const errs=(a.validation&&a.validation.errors)||[];
+      const fixed=a.validation&&a.validation.fixed_query;
+      const badges=[`attempt ${a.attempt||'?'}`, `${f2(a.duration_seconds)}s`, ...usageBadges(a.message||{usage_metadata:a.token_usage})];
+      const body=[
+        a.response_text||'',
+        a.candidate_query?`\n\ncandidate query:\n${a.candidate_query}`:'',
+        fixed?`\n\nfixed query:\n${fixed}`:'',
+        errs.length?`\n\nvalidation errors:\n${errs.join('\n')}`:'',
+        (a.warnings&&a.warnings.length)?`\n\nwarnings:\n${a.warnings.join('\n')}`:'',
+        a.error?`\n\nerror:\n${a.error}`:'',
+      ].join('');
+      return chatMsg(a.error?'error':'ai','direct attempt',badges,body);
+    }).join('');
+  }
+  if(tools.length){
+    html+=tools.map((t,i)=>{
+      const errs=(t.validation&&t.validation.errors)||[];
+      const resp=t.response||{};
+      const kind=toolClass(t);
+      const rem=resp.tool_calls_remaining;
+      const body=[t.query||'', errs.length?`\n\nvalidation:\n${errs.join('\n')}`:'', resp.error?`\n\nendpoint error:\n${resp.error}`:''].join('');
+      const details=`<details class="acc"><summary>Recorded response<span class="ct">truncated payload</span></summary><div class="acc-body"><pre class="code">${esc(JSON.stringify(resp,null,2))}</pre></div></details>`;
+      return chatMsg(kind.cls, t.executed?'tool call':'over-budget tool call', [`#${i+1}`,kind.label,kind.count!=null?`${kind.count} rows`:null,rem!=null?`${rem} left`:null],body,details);
+    }).join('');
+  }
+  if(r.agent_messages&&r.agent_messages.length){
+    html+=r.agent_messages.map((m,i)=>chatMsg(messageClass(m),m.type||'message',[`#${i+1}`,...usageBadges(m)],messageContent(m))).join('');
+  }
+  for(const [i,sub] of (r.final_submissions||[]).entries()){
+    html+=chatMsg('final','final submission',[`#${i+1}`, sub.response&&sub.response.ok?'ok':'error'], sub.query||JSON.stringify(sub.response||{},null,2));
+  }
+  if(r.agent_error) html+=chatMsg('error','agent error',[],r.agent_error);
+  if(r.generated_response_text) html+=chatMsg('ai','raw LLM response',[],r.generated_response_text);
+  html+='</div>';
+  if(html==='<div class="chat"></div>') html='<p class="muted">No trace recorded.</p>';
+  return html;
+}
+
+function chatMsg(cls,title,badges,body,extra=''){
+  const clean=(badges||[]).filter(Boolean).map(b=>`<span class="badge mono">${esc(b)}</span>`).join('');
+  return `<div class="msg ${cls}"><div class="mh"><span>${esc(title)}</span>${clean}</div><div class="mb"><pre class="code">${esc(body||'')}</pre>${extra}</div></div>`;
+}
+function messageClass(m){
+  const t=String(m.type||'').toLowerCase();
+  if(t.includes('human')) return 'user';
+  if(t.includes('tool')) return 'tool';
+  if(t.includes('ai')) return 'ai';
+  return 'msg';
+}
+function messageContent(m){
+  if(typeof m.content==='string') return m.content;
+  return JSON.stringify(m.content||m,null,2);
+}
+function usageBadges(m){
+  const u=(m&&m.usage_metadata)||{};
+  const pu=((m&&m.response_metadata)||{}).token_usage||{};
+  const total=u.total_tokens||pu.total_tokens;
+  const input=u.input_tokens||pu.prompt_tokens;
+  const output=u.output_tokens||pu.completion_tokens;
+  const reasoning=(u.output_token_details&&u.output_token_details.reasoning)||(pu.completion_tokens_details&&pu.completion_tokens_details.reasoning_tokens);
+  const cost=pu.cost;
+  const out=[];
+  if(total) out.push(`${input||0}→${output||0} tok`);
+  if(reasoning) out.push(`${reasoning} reasoning`);
+  if(cost) out.push(fmtCost(cost));
+  return out;
+}
+function auditFlags(r){
+  const flags=[];
+  if(r.generated_error) flags.push(['s-error','execution error']);
+  if(r.generated_ok&&Number(r.generated_row_count||0)===0) flags.push(['s-partial','zero rows']);
+  if((r.tool_calls||[]).some(t=>t.executed===false)) flags.push(['s-error','over-budget tool']);
+  if((r.tool_calls||[]).length&&!((r.final_submissions||[]).length)) flags.push(['s-partial','missing final submit']);
+  if((r.attempts||[]).some(a=>(a.validation&&a.validation.errors&&a.validation.errors.length)||a.error)) flags.push(['s-partial','attempt issue']);
+  if(Number(r.duration_seconds||0)>120) flags.push(['s-partial','slow']);
+  if(Number(r.cost||0)>0.05) flags.push(['s-partial','high cost']);
+  if(!flags.length) return '';
+  return `<div class="flex gap8 wrap" style="margin-bottom:12px">${flags.map(([cls,label])=>`<span class="badge ${cls}">${esc(label)}</span>`).join('')}</div>`;
+}
+
+// ---- compare overview ----
+function compareOverview(){
+  const A=state.runs.get(state.runA), B=state.runs.get(state.runB);
+  if(!A||!B) return `<div class="empty"><span class="spinner"></span></div>`;
+  const ma=A.metrics||{}, mb=B.metrics||{};
+  const metricRow=(k,lab,fmt=f3)=>{
+    const a=ma[k],b=mb[k],d=(a!=null&&b!=null)?b-a:null;
+    return `<tr><td>${lab}</td><td class="m">${fmt(a)}</td><td class="m">${fmt(b)}</td><td class="m">${deltaHtml(d)}</td></tr>`;
+  };
+  // per-question deltas
+  const rows=recordsForList().filter(r=>r.recA&&r.recB);
+  const deltas=rows.map(r=>({id:r.id,q:r.recA.question,a:r.recA.f1||0,b:r.recB.f1||0,d:(r.recB.f1||0)-(r.recA.f1||0)}))
+    .filter(x=>Math.abs(x.d)>1e-9).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
+  const changeRows=deltas.map(x=>`<tr class="click" data-qid="${esc(x.id)}">
+    <td class="m">${esc(x.id)}</td><td>${esc((x.q||'').slice(0,60))}</td>
+    <td class="m">${f3(x.a)}</td><td class="m">${f3(x.b)}</td><td class="m">${deltaHtml(x.d)}</td></tr>`).join('')
+    ||`<tr><td colspan="5" class="muted">No per-question F1 differences.</td></tr>`;
+  const improved=deltas.filter(x=>x.d>0).length, regressed=deltas.filter(x=>x.d<0).length;
+  return `<div class="pad wide">
+    <div class="page-title">Compare runs</div>
+    <div class="metric-strip" style="margin-top:12px">
+      <div class="grp"><span class="lab">Run A</span><span class="mono">${esc(A.label)}</span></div>
+      <div class="grp"><span class="lab">Run B</span><span class="mono">${esc(B.label)}</span></div>
+      <div class="grp"><span class="lab">improved</span><span class="mono" style="color:hsl(var(--success))">${improved}</span></div>
+      <div class="grp"><span class="lab">regressed</span><span class="mono" style="color:hsl(var(--destructive))">${regressed}</span></div>
+    </div>
+    <h2 class="sec">Aggregate metrics</h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>metric</th><th>A</th><th>B</th><th>Δ (B−A)</th></tr></thead><tbody>
+      ${metricRow('accuracy','accuracy',pct)}
+      ${metricRow('macro_f1','macro F1')}
+      ${metricRow('micro_f1','micro F1')}
+      ${metricRow('macro_precision','macro precision')}
+      ${metricRow('macro_recall','macro recall')}
+      ${metricRow('exact_matches','exact matches',v=>v==null?'—':v)}
+    </tbody></table></div>
+    <h2 class="sec">Per-question changes <span class="muted" style="text-transform:none;font-weight:400">— sorted by |Δ F1|, click to compare</span></h2>
+    <div class="tblwrap"><table class="tbl"><thead><tr><th>id</th><th>question</th><th>A F1</th><th>B F1</th><th>Δ</th></tr></thead><tbody>${changeRows}</tbody></table></div>
+  </div>`;
+}
+
+// ---- compare single question (Gold | A | B) ----
+function compareQuestion(){
+  const A=state.runs.get(state.runA), B=state.runs.get(state.runB);
+  if(!A||!B) return `<div class="empty"><span class="spinner"></span></div>`;
+  const ra=A.records.get(state.questionId), rb=B.records.get(state.questionId);
+  const ref=ra||rb;
+  if(!ref) return `<div class="pad"><p class="muted">Question not present in either run.</p></div>`;
+  const goldRows=(ra&&ra.gold_scoring_rows)||(rb&&rb.gold_scoring_rows)||[];
+  const goldText=A.goldQueries.get(state.questionId)||B.goldQueries.get(state.questionId)||null;
+  const head=`<div class="q-head">
+      <div class="meta"><span class="mono muted" style="font-size:11px">${esc(ref.id)}</span>
+      <span class="badge mono">${esc(ref.group||'')}</span></div>
+      <div class="qbig">${esc(ref.question||'')}</div></div>`;
+  // metric strip
+  const grp=(lab,k)=>{
+    const a=ra?ra[k]:null,b=rb?rb[k]:null;
+    return `<div class="grp"><span class="lab">${lab}</span><div class="nums"><span class="a">A ${f2(a)}</span><span class="b">B ${f2(b)}</span>${deltaHtml(a!=null&&b!=null?b-a:null)}</div></div>`;
+  };
+  const strip=`<div class="metric-strip">${grp('F1','f1')}${grp('precision','precision')}${grp('recall','recall')}
+    <div class="grp"><span class="lab">exact</span><div class="nums"><span class="a">A ${ra&&ra.exact_match?'✓':'·'}</span><span class="b">B ${rb&&rb.exact_match?'✓':'·'}</span></div></div></div>`;
+  // queries tri
+  const qcol=(label,rec)=>{
+    const st=rec?statusOf(rec):'none';
+    return `<div class="tcol"><h3><span class="dot s-${st}"></span>${label}</h3>${rec&&rec.generated_query?codeBlock(label+' query',rec.generated_query):'<div class="note info">no query</div>'}</div>`;
+  };
+  const goldCol=`<div class="tcol gold"><h3>Gold</h3>${goldText?codeBlock('gold query',goldText):`<div class="note info">gold query text not in log${ref.gold_query_hash?` (hash ${esc(ref.gold_query_hash.slice(0,12))})`:''}</div>`}</div>`;
+  let qsection=`<h2 class="sec">Queries</h2><div class="tri">${goldCol}${qcol('Run A',ra)}${qcol('Run B',rb)}</div>`;
+  if(ra&&rb&&ra.generated_query&&rb.generated_query){
+    qsection+=`<div class="flex ac" style="justify-content:space-between;margin:16px 0 8px"><h2 class="sec" style="margin:0">Run A ↔ Run B query diff</h2></div>${renderQueryDiff(ra.generated_query,rb.generated_query,'A',' B')}`;
+  }
+  // rows tri
+  const clA=ra?classifyRows(goldRows,ra.generated_scoring_rows):null;
+  const clB=rb?classifyRows(goldRows,rb.generated_scoring_rows):null;
+  const aKeys=new Set(clA?clA.gen.map(x=>x.key):[]);
+  const bKeys=new Set(clB?clB.gen.map(x=>x.key):[]);
+  const goldList=`<div class="tcol gold"><h3>Gold rows <span class="mono muted" style="margin-left:auto">${goldRows.length}</span></h3>
+    <div class="rowlist">${goldRows.length?goldRows.map(r=>`<div class="rowitem"><span class="tag"> </span><span>${esc(r.join(SEP))}</span></div>`).join(''):'<div class="rowitem empty">no gold rows</div>'}</div></div>`;
+  const genCol=(label,rec,cl,otherKeys)=>{
+    if(!rec) return `<div class="tcol"><h3>${label}</h3><div class="note info">absent</div></div>`;
+    const items=cl.gen.map(it=>rowItem(it.row.join(SEP),it.cls, otherKeys.has(it.key)?'':'◆ only here'));
+    const missing=cl.gold.filter(g=>g.cls==='fn').map(g=>rowItem(g.row.join(SEP),'fn','missing'));
+    return `<div class="tcol"><h3>${label} <span class="mono muted" style="margin-left:auto">P ${f2(rec.precision)} R ${f2(rec.recall)}</span></h3>
+      <div class="rowlist">${items.join('')||'<div class="rowitem empty">no rows</div>'}${missing.join('')}</div></div>`;
+  };
+  const rsection=`<h2 class="sec">Answer rows <span class="muted" style="text-transform:none;font-weight:400">— each run vs gold; ◆ marks rows unique to that run</span></h2>
+    <div class="tri">${goldList}${genCol('Run A',ra,clA,bKeys)}${genCol('Run B',rb,clB,aKeys)}</div>`;
+  return `<div class="pad wide">${head}${strip}${qsection}${rsection}</div>`;
+}
+
+//==================== events ====================
+function setQuestion(id){ state.questionId=id; render(); }
+function setTheme(t){ state.theme=t; document.documentElement.dataset.theme=t; localStorage.setItem('akgam-theme',t); }
+
+document.addEventListener('click',async e=>{
+  const manual=e.target.closest('[data-manual]');
+  if(manual){ await saveManualReview(manual.dataset.manual); return; }
+  const a=e.target.closest('[data-action]');
+  if(a){
+    const act=a.dataset.action;
+    if(act==='theme') setTheme(state.theme==='light'?'dark':'light');
+    else if(act==='load'||act==='folder') $('#folder-input').click();
+    else if(act==='files') $('#file-input').click();
+    else if(act==='back') setQuestion(null);
+    else if(act==='qdiff'){ state.qdiff=!state.qdiff; renderMain(); }
+    return;
+  }
+  const seg=e.target.closest('[data-mode]');
+  if(seg){ state.mode=seg.dataset.mode; state.questionId=null;
+    if(state.mode==='matrix'||state.mode==='ablation'){
+      if(state.mode==='ablation'&&!state.matrixList.find(m=>m.id===state.matrixId&&m.is_ablation)){
+        const preferred=state.matrixList.find(x=>x.is_ablation&&x.status==='completed')||state.matrixList.find(x=>x.is_ablation);
+        state.matrixId=preferred&&preferred.id;
+      }
+      await ensureMatrix(state.matrixId);
+    }
+    else if(state.mode==='compare'){ if(!state.runB){const o=state.runList.find(r=>r.id!==state.runA);state.runB=o?o.id:state.runA;} await ensureRun(state.runB); }
+    else if(state.mode==='single') await ensureRun(state.runA);
+    render(); return; }
+  const tab=e.target.closest('[data-tab]');
+  if(tab){ state.tab=tab.dataset.tab; renderMain(); return; }
+  const rv=e.target.closest('[data-rowview]');
+  if(rv){ state.rowView=rv.dataset.rowview; renderMain(); return; }
+  const fil=e.target.closest('[data-filter]');
+  if(fil){ state.filters[fil.dataset.filter]=fil.dataset.val; renderSidebarHead(); renderSidebarList(); return; }
+  const open=e.target.closest('[data-open-run]');
+  if(open){
+    state.mode='single';
+    state.runA=open.dataset.openRun;
+    state.questionId=open.dataset.openQ||null;
+    await ensureRun(state.runA);
+    render();
+    return;
+  }
+  const qrow=e.target.closest('[data-qid]');
+  if(qrow){ setQuestion(qrow.dataset.qid); return; }
+});
+document.addEventListener('change',async e=>{
+  const pick=e.target.closest('[data-pick]');
+  if(pick){
+    const id=pick.value;
+    if(pick.dataset.pick==='matrix'){ state.matrixId=id; await ensureMatrix(id); }
+    else { if(pick.dataset.pick==='A') state.runA=id; else state.runB=id; await ensureRun(id); }
+    render(); return;
+  }
+  const mf=e.target.closest('[data-mfilter]');
+  if(mf){ state.matrixFilters[mf.dataset.mfilter]=mf.value; renderSidebarHead(); renderSidebarList(); renderMain(); return; }
+  if(e.target.id==='sortsel'){ state.sort=e.target.value; renderSidebarList(); }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='search'){ state.filters.search=e.target.value; renderSidebarList(); }
+});
+$('#folder-input').addEventListener('change',e=>{ if(e.target.files.length) loadFiles(e.target.files); });
+$('#file-input').addEventListener('change',e=>{ if(e.target.files.length) loadFiles(e.target.files); });
+
+function wireDrop(){
+  const dz=$('#dropzone'); if(!dz) return;
+  ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
+  dz.addEventListener('drop',e=>{ if(e.dataTransfer.files.length) loadFiles(e.dataTransfer.files); });
+}
+
+// resizer
+(function(){
+  const rez=$('#resizer'); let dragging=false;
+  rez.addEventListener('mousedown',e=>{dragging=true;rez.classList.add('drag');e.preventDefault();});
+  window.addEventListener('mousemove',e=>{ if(!dragging)return; const w=Math.max(240,Math.min(560,e.clientX)); document.documentElement.style.setProperty('--sidebar-w',w+'px'); });
+  window.addEventListener('mouseup',()=>{dragging=false;rez.classList.remove('drag');});
+})();
+
+init();
+</script>
+</body>
+</html>

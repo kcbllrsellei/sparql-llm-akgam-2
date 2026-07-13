@@ -1,0 +1,42 @@
+{
+  "files": {
+    "matrix_metrics.csv": {
+      "bytes": 8648,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_metrics.csv",
+      "sha256": "92b0573c1a66068f1c3b0dab24b02cfa84cc571b6b9c3360533bbd7bbcd02051"
+    },
+    "matrix_questions.csv": {
+      "bytes": 228545,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_questions.csv",
+      "sha256": "a549540818310fd38e9daf7172dfc54d750175c0056eb95025cddd4defc2620a"
+    },
+    "matrix_questions.jsonl": {
+      "bytes": 1281853,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_questions.jsonl",
+      "sha256": "7292edc85f6d91130c8b7dc754e294d1e85fbfd107cf022eb872d5493065b37f"
+    },
+    "matrix_report.json": {
+      "bytes": 71161,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_report.json",
+      "sha256": "42e8989c22284adc9024ae2223136f2f40e0e6973836c72114c688a56141626b"
+    },
+    "matrix_report.md": {
+      "bytes": 3815,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_report.md",
+      "sha256": "0fe99e72384459711af3cda3f52c8cc62fd580c0541f42cc5426653a75f471c9"
+    },
+    "matrix_results.jsonl": {
+      "bytes": 55057,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_results.jsonl",
+      "sha256": "59615ef8eb8d61c86468145f298962a35888ad28f2a8572b280fd690de54b0b0"
+    },
+    "matrix_setup.json": {
+      "bytes": 3024,
+      "path": "results/matrices/20260708T172021Z-matrix/matrix_setup.json",
+      "sha256": "14b414df0111cadca4259e29d98316fa5ba49af2192d8060d5e9c1f033a46dff"
+    }
+  },
+  "matrix_dir": "results/matrices/20260708T172021Z-matrix",
+  "status": "completed",
+  "updated_at": "2026-07-08T19:39:28.670317+00:00"
+}
